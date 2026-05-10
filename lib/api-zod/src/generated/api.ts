@@ -14,3 +14,29 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Generate content using AI based on type, topic, and tone
+ * @summary Generate AI content
+ */
+
+export const GenerateContentBody = zod.object({
+  contentType: zod
+    .string()
+    .describe(
+      "Type of content to generate (e.g. blog-post, social-media, email, product-description, ad-copy)",
+    ),
+  topic: zod.string().min(1).describe("The topic or subject of the content"),
+  tone: zod
+    .string()
+    .describe(
+      "Tone of the content (e.g. professional, casual, persuasive, humorous, formal)",
+    ),
+});
+
+export const GenerateContentResponse = zod.object({
+  content: zod.string().describe("The generated content"),
+  contentType: zod.string(),
+  topic: zod.string(),
+  tone: zod.string(),
+});

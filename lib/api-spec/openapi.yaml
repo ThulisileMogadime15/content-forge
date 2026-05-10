@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: content
+    description: AI content generation
 paths:
   /healthz:
     get:
@@ -24,6 +26,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /content/generate:
+    post:
+      operationId: generateContent
+      tags: [content]
+      summary: Generate AI content
+      description: Generate content using AI based on type, topic, and tone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ContentGenerateInput"
+      responses:
+        "200":
+          description: Generated content
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContentGenerateResult"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +63,46 @@ components:
       required:
         - status
 
+    ContentGenerateInput:
+      type: object
+      required:
+        - contentType
+        - topic
+        - tone
+      properties:
+        contentType:
+          type: string
+          description: "Type of content to generate (e.g. blog-post, social-media, email, product-description, ad-copy)"
+        topic:
+          type: string
+          description: The topic or subject of the content
+          minLength: 1
+        tone:
+          type: string
+          description: "Tone of the content (e.g. professional, casual, persuasive, humorous, formal)"
+
+    ContentGenerateResult:
+      type: object
+      required:
+        - content
+        - contentType
+        - topic
+        - tone
+      properties:
+        content:
+          type: string
+          description: The generated content
+        contentType:
+          type: string
+        topic:
+          type: string
+        tone:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string

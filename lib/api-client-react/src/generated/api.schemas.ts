@@ -8,3 +8,27 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ContentGenerateInput {
+  /** Type of content to generate (e.g. blog-post, social-media, email, product-description, ad-copy) */
+  contentType: string;
+  /**
+   * The topic or subject of the content
+   * @minLength 1
+   */
+  topic: string;
+  /** Tone of the content (e.g. professional, casual, persuasive, humorous, formal) */
+  tone: string;
+}
+
+export interface ContentGenerateResult {
+  /** The generated content */
+  content: string;
+  contentType: string;
+  topic: string;
+  tone: string;
+}
+
+export interface ErrorResponse {
+  error: string;
+}
