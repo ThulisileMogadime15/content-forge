@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useGenerateContent, useHealthCheck } from "@workspace/api-client-react";
-import { Copy, Sparkles, Loader2, Check, RefreshCw, BookOpen, Trash2, Clock, ChevronDown } from "lucide-react";
+import { Copy, Sparkles, Loader2, Check, RefreshCw, BookOpen, Trash2, Clock, ChevronDown, AlignLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -300,12 +300,20 @@ export default function Home() {
               <div className="flex items-center justify-between mb-8 pb-6 border-b border-border">
                 <div>
                   <h2 className="font-serif text-4xl text-foreground tracking-tight mb-2">Generated Output</h2>
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary capitalize font-mono">
                       {contentType.replace("-", " ")}
                     </span>
                     <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground capitalize font-mono">
                       {tone} Voice
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-muted-foreground font-mono" data-testid="stat-word-count">
+                      <AlignLeft className="w-3 h-3" />
+                      {output.split(/\s+/).filter(Boolean).length} words
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-muted-foreground font-mono" data-testid="stat-read-time">
+                      <Clock className="w-3 h-3" />
+                      {Math.ceil(output.split(/\s+/).filter(Boolean).length / 200)} min read
                     </span>
                   </div>
                 </div>
