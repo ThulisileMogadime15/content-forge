@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useGenerateContent, useHealthCheck } from "@workspace/api-client-react";
-import { Copy, Sparkles, Loader2, Check, RefreshCw, BookOpen, Trash2, Clock, ChevronDown, AlignLeft } from "lucide-react";
+import { Copy, Sparkles, Loader2, Check, RefreshCw, Trash2, Clock, AlignLeft, Feather, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useContentHistory } from "@/hooks/use-content-history";
 
@@ -22,13 +24,13 @@ const CONTENT_TYPES = [
 ];
 
 const TONES = [
-  { value: "professional", label: "Professional" },
-  { value: "casual", label: "Casual" },
-  { value: "persuasive", label: "Persuasive" },
-  { value: "humorous", label: "Humorous" },
-  { value: "formal", label: "Formal" },
-  { value: "inspirational", label: "Inspirational" },
-  { value: "empathetic", label: "Empathetic" },
+  { value: "professional", label: "Professional", emoji: "💼" },
+  { value: "casual", label: "Casual", emoji: "☕" },
+  { value: "persuasive", label: "Persuasive", emoji: "🎯" },
+  { value: "humorous", label: "Humorous", emoji: "😂" },
+  { value: "formal", label: "Formal", emoji: "📋" },
+  { value: "inspirational", label: "Inspirational", emoji: "✨" },
+  { value: "empathetic", label: "Empathetic", emoji: "💙" },
 ];
 
 const PRESETS = [
@@ -54,17 +56,21 @@ function formatRelativeTime(dateString: string) {
 
 export default function Home() {
   const [contentType, setContentType] = useState("blog-post");
+  const [audience, setAudience] = useState("");
   const [topic, setTopic] = useState("");
   const [tone, setTone] = useState("professional");
   const [output, setOutput] = useState("");
   const [hasCopied, setHasCopied] = useState(false);
-  const [activeTab, setActiveTab] = useState("output");
-  const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("generator");
   
   const { toast } = useToast();
   const generateContent = useGenerateContent();
   const healthCheck = useHealthCheck();
   const history = useContentHistory();
+
+  const charCount = topic.length;
+  const charLimit = 300;
+  const isNearLimit = charCount > 270;
 
   const handleGenerate = () => {
     if (!topic.trim()) {
@@ -76,17 +82,18 @@ export default function Home() {
       return;
     }
 
+    const fullTopic = audience.trim() ? `${topic} (Target audience: ${audience})` : topic;
+
     generateContent.mutate({
-      data: { contentType, topic, tone }
+      data: { contentType, topic: fullTopic, tone }
     }, {
       onSuccess: (result) => {
         setOutput(result.content);
         setHasCopied(false);
-        setActiveTab("output");
         history.addEntry({
           content: result.content,
           contentType,
-          topic,
+          topic: fullTopic,
           tone,
         });
       },
@@ -115,7 +122,8 @@ export default function Home() {
     setContentType(preset.contentType);
     setTopic(preset.topic);
     setTone(preset.tone);
-    setIsLibraryOpen(false);
+    setAudience("");
+    setActiveTab("generator");
   };
 
   const handleLoadHistory = (entry: any) => {
@@ -123,346 +131,429 @@ export default function Home() {
     setTopic(entry.topic);
     setTone(entry.tone);
     setOutput(entry.content);
-    setActiveTab("output");
+    setActiveTab("generator");
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col md:flex-row bg-background">
-      {/* Sidebar Controls */}
-      <div className="w-full md:w-[400px] lg:w-[480px] shrink-0 border-r border-border bg-card flex flex-col h-[100dvh] z-10 shadow-sm relative">
-        <div className="p-6 md:p-8 flex-1 overflow-y-auto custom-scrollbar">
-          <div className="flex items-center gap-3 mb-10">
-            <div className="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20">
-              <Sparkles className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="font-serif text-3xl text-foreground leading-none tracking-tight">Scribe</h1>
-              <p className="text-xs text-muted-foreground font-mono mt-1 uppercase tracking-wider">Studio Tool</p>
-            </div>
+    <div className="min-h-[100dvh] bg-background flex flex-col font-sans">
+      <header className="w-full bg-card border-b border-border py-4 px-6 flex justify-between items-center z-10 sticky top-0">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+            <Feather className="w-5 h-5" />
           </div>
-
-          <div className="space-y-8">
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold text-foreground uppercase tracking-wide font-mono">Format</Label>
-              <Select value={contentType} onValueChange={setContentType}>
-                <SelectTrigger className="w-full h-12 bg-background border-border text-foreground hover-elevate transition-all focus:ring-primary/20" data-testid="select-content-type">
-                  <SelectValue placeholder="Select a format" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CONTENT_TYPES.map((type) => (
-                    <SelectItem key={type.value} value={type.value} data-testid={`option-${type.value}`}>
-                      {type.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold text-foreground uppercase tracking-wide font-mono">Topic & Context</Label>
-              <Textarea 
-                placeholder="What should this be about? Include key details, goals, or specific points to hit..." 
-                className="min-h-[160px] resize-none bg-background border-border text-foreground hover-elevate focus:ring-primary/20 text-base p-4 leading-relaxed"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                data-testid="input-topic"
-              />
-            </div>
-
-            <div className="space-y-3">
-              <Label className="text-sm font-semibold text-foreground uppercase tracking-wide font-mono">Voice & Tone</Label>
-              <div className="flex flex-wrap gap-2">
-                {TONES.map((t) => (
-                  <button
-                    key={t.value}
-                    onClick={() => setTone(t.value)}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
-                      tone === t.value 
-                        ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 scale-105" 
-                        : "bg-secondary text-secondary-foreground hover:bg-secondary/80 hover:scale-105"
-                    }`}
-                    data-testid={`btn-tone-${t.value}`}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <Collapsible
-              open={isLibraryOpen}
-              onOpenChange={setIsLibraryOpen}
-              className="border border-border rounded-xl bg-background overflow-hidden"
-              data-testid="collapsible-prompt-library"
-            >
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-secondary/50 transition-colors" data-testid="btn-toggle-library">
-                <div className="flex items-center gap-2 font-semibold text-sm">
-                  <BookOpen className="w-4 h-4 text-primary" />
-                  Prompt Library
-                </div>
-                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform duration-200 ${isLibraryOpen ? "rotate-180" : ""}`} />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="p-4 pt-0">
-                <div className="grid grid-cols-2 gap-3">
-                  {PRESETS.map((preset, idx) => (
-                    <button
-                      key={idx}
-                      onClick={() => handleLoadPreset(preset)}
-                      className="flex flex-col items-start p-3 text-left border border-border rounded-lg bg-card hover:bg-secondary hover:border-primary/30 transition-all focus:outline-none focus:ring-2 focus:ring-primary/20 group"
-                      data-testid={`btn-preset-${idx}`}
-                    >
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <span className="text-[10px] uppercase font-mono font-bold tracking-wider text-muted-foreground group-hover:text-primary/70">{preset.tag}</span>
-                      </div>
-                      <span className="text-sm font-medium leading-tight text-foreground">{preset.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          </div>
+          <span className="font-bold text-xl text-foreground tracking-tight">Quill</span>
         </div>
-
-        <div className="p-6 md:p-8 border-t border-border bg-card">
-          <Button 
-            className="w-full h-14 text-base font-semibold shadow-lg shadow-primary/20 rounded-xl" 
-            size="lg"
-            onClick={handleGenerate}
-            disabled={generateContent.isPending || !topic.trim()}
-            data-testid="button-generate"
-          >
-            {generateContent.isPending ? (
-              <>
-                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                Drafting Content...
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-5 h-5 mr-2" />
-                Generate Output
-              </>
-            )}
-          </Button>
-          
-          <div className="mt-4 flex items-center justify-center text-xs font-mono text-muted-foreground">
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
             {healthCheck.isLoading ? (
-              <span className="flex items-center gap-1.5 opacity-70">
-                <Loader2 className="w-3 h-3 animate-spin" /> connecting...
+              <span className="flex items-center gap-1">
+                <Loader2 className="w-3 h-3 animate-spin" />
               </span>
             ) : healthCheck.isError ? (
-              <span className="flex items-center gap-1.5 text-destructive">
-                <div className="w-2 h-2 rounded-full bg-destructive animate-pulse" /> system offline
+              <span className="flex items-center gap-1 text-destructive">
+                <div className="w-2 h-2 rounded-full bg-destructive animate-pulse" />
               </span>
             ) : (
-              <span className="flex items-center gap-1.5 text-primary">
-                <div className="w-2 h-2 rounded-full bg-primary" /> systems operational
+              <span className="flex items-center gap-1 text-primary/80">
+                <div className="w-2 h-2 rounded-full bg-primary/80" /> live
               </span>
             )}
           </div>
+          <span className="text-xs font-medium text-muted-foreground px-2.5 py-1 rounded-full bg-secondary">
+            Powered by OpenAI
+          </span>
         </div>
-      </div>
+      </header>
 
-      {/* Main Output Area */}
-      <div className="flex-1 h-[100dvh] flex flex-col relative overflow-hidden bg-background">
-        {/* Subtle background texture */}
-        <div className="absolute inset-0 pointer-events-none opacity-[0.03] dark:opacity-[0.02]" 
-             style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E")' }}>
-        </div>
-
-        <div className="absolute top-4 right-4 z-10 w-[400px] max-w-[calc(100vw-32px)]">
-          <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex justify-end">
-            <TabsList className="bg-card border border-border shadow-sm">
-              <TabsTrigger value="output" className="text-xs font-medium" data-testid="tab-output">Output</TabsTrigger>
-              <TabsTrigger value="history" className="text-xs font-medium flex items-center gap-1.5" data-testid="tab-history">
-                History 
-                {history.entries.length > 0 && (
-                  <span className="inline-flex items-center justify-center bg-primary/10 text-primary rounded-full h-4 min-w-4 px-1 text-[10px] font-bold">{history.entries.length}</span>
-                )}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
-        </div>
-
-        {activeTab === "output" && (
-          generateContent.isPending ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 animate-in fade-in duration-500">
-              <div className="w-24 h-24 rounded-3xl bg-primary/5 flex items-center justify-center mb-8 relative">
-                <div className="absolute inset-0 border-2 border-primary/20 rounded-3xl animate-ping" />
-                <Loader2 className="w-10 h-10 text-primary animate-spin" />
-              </div>
-              <h3 className="font-serif text-3xl text-foreground mb-3 text-center">Crafting your masterpiece</h3>
-              <p className="text-muted-foreground max-w-sm text-center font-medium">
-                Our AI copywriter is analyzing your prompt and formatting the perfect {contentType.replace("-", " ")}.
-              </p>
-            </div>
-          ) : output ? (
-            <div className="flex-1 flex flex-col max-w-4xl mx-auto w-full p-6 md:p-12 lg:p-16 animate-in slide-in-from-bottom-4 fade-in duration-700 relative z-0 pt-20 lg:pt-24">
-              <div className="flex items-center justify-between mb-8 pb-6 border-b border-border">
-                <div>
-                  <h2 className="font-serif text-4xl text-foreground tracking-tight mb-2">Generated Output</h2>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary capitalize font-mono">
-                      {contentType.replace("-", " ")}
-                    </span>
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-secondary-foreground capitalize font-mono">
-                      {tone} Voice
-                    </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-muted-foreground font-mono" data-testid="stat-word-count">
-                      <AlignLeft className="w-3 h-3" />
-                      {output.split(/\s+/).filter(Boolean).length} words
-                    </span>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-secondary text-muted-foreground font-mono" data-testid="stat-read-time">
-                      <Clock className="w-3 h-3" />
-                      {Math.ceil(output.split(/\s+/).filter(Boolean).length / 200)} min read
-                    </span>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button 
-                    variant="outline" 
-                    size="icon"
-                    className="rounded-xl h-11 w-11 shrink-0 bg-background border-border hover:bg-secondary transition-colors"
-                    onClick={handleGenerate}
-                    title="Regenerate"
-                    data-testid="button-regenerate"
-                  >
-                    <RefreshCw className="w-5 h-5 text-foreground" />
-                  </Button>
-                  <Button 
-                    variant="default" 
-                    className="rounded-xl h-11 px-6 shadow-sm font-semibold"
-                    onClick={copyToClipboard}
-                    data-testid="button-copy"
-                  >
-                    {hasCopied ? (
-                      <>
-                        <Check className="w-4 h-4 mr-2" />
-                        Copied!
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4 mr-2" />
-                        Copy to Clipboard
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-              <div className="flex-1 overflow-y-auto custom-scrollbar pb-12">
-                <div className="prose prose-lg dark:prose-invert max-w-none">
-                  {output.split('\n').map((paragraph, idx) => (
-                    paragraph ? <p key={idx} className="text-foreground/90 leading-relaxed font-sans text-lg">{paragraph}</p> : <br key={idx} />
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center relative z-0">
-              <div className="w-32 h-32 mb-8 relative">
-                <div className="absolute inset-0 bg-primary/10 rounded-full blur-3xl" />
-                <div className="w-full h-full border border-border bg-card rounded-3xl shadow-xl flex items-center justify-center transform -rotate-6 transition-transform hover:rotate-0 duration-500 relative z-10">
-                  <Sparkles className="w-12 h-12 text-primary" />
-                </div>
-              </div>
-              <h2 className="font-serif text-4xl md:text-5xl text-foreground mb-4 max-w-lg tracking-tight leading-tight">
-                Ready when you are.
-              </h2>
-              <p className="text-muted-foreground text-lg max-w-md font-sans mb-8">
-                Configure your format, provide some context, and let our copywriter craft the perfect piece for you.
-              </p>
-            </div>
-          )
-        )}
-
-        {activeTab === "history" && (
-          <div className="flex-1 flex flex-col max-w-4xl mx-auto w-full p-6 md:p-12 lg:p-16 animate-in slide-in-from-bottom-4 fade-in duration-500 relative z-0 pt-20 lg:pt-24">
-            <div className="flex items-center justify-between mb-8 pb-6 border-b border-border">
-              <div>
-                <h2 className="font-serif text-4xl text-foreground tracking-tight mb-2">Content History</h2>
-                <p className="text-muted-foreground font-medium">Your most recent generations.</p>
-              </div>
+      <main className="flex-1 w-full max-w-[700px] mx-auto py-10 px-4 flex flex-col gap-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col items-center">
+          <TabsList className="bg-transparent mb-6 p-0 h-auto gap-4 overflow-x-auto custom-scrollbar w-full justify-start md:justify-center border-none">
+            <TabsTrigger 
+              value="generator" 
+              className="rounded-full px-5 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md text-sm font-semibold hover:text-primary transition-all"
+              data-testid="tab-generator"
+            >
+              Generator
+            </TabsTrigger>
+            <TabsTrigger 
+              value="library" 
+              className="rounded-full px-5 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md text-sm font-semibold hover:text-primary transition-all"
+              data-testid="tab-library"
+            >
+              Prompt Library
+            </TabsTrigger>
+            <TabsTrigger 
+              value="saved" 
+              className="rounded-full px-5 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md text-sm font-semibold hover:text-primary transition-all flex items-center gap-2"
+              data-testid="tab-saved"
+            >
+              Saved
               {history.entries.length > 0 && (
-                <Button 
-                  variant="outline" 
-                  size="sm"
-                  className="rounded-lg h-9 border-border bg-background text-muted-foreground hover:text-destructive hover:border-destructive hover:bg-destructive/5 transition-colors"
-                  onClick={history.clearAll}
-                  data-testid="button-clear-history"
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Clear All
-                </Button>
+                <span className="inline-flex items-center justify-center bg-primary-foreground/20 text-current rounded-full h-4 min-w-4 px-1 text-[10px] font-bold">
+                  {history.entries.length}
+                </span>
               )}
-            </div>
+            </TabsTrigger>
+            <TabsTrigger 
+              value="how-it-works" 
+              className="rounded-full px-5 py-2.5 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md text-sm font-semibold hover:text-primary transition-all"
+              data-testid="tab-how-it-works"
+            >
+              How It Works
+            </TabsTrigger>
+          </TabsList>
 
-            <div className="flex-1 overflow-y-auto custom-scrollbar pb-12 pr-4 -mr-4">
-              {history.entries.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 text-center">
-                  <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mb-4">
-                    <Clock className="w-6 h-6 text-muted-foreground" />
+          <div className="w-full bg-card rounded-2xl border border-border shadow-sm overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+            <TabsContent value="generator" className="m-0 focus-visible:outline-none">
+              <div className="p-6 md:p-8 space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="content-type" className="text-sm font-semibold text-foreground">Content type</Label>
+                    <Select value={contentType} onValueChange={setContentType}>
+                      <SelectTrigger id="content-type" className="w-full bg-background border-border text-foreground shadow-sm h-11" data-testid="select-content-type">
+                        <SelectValue placeholder="Select a format" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {CONTENT_TYPES.map((type) => (
+                          <SelectItem key={type.value} value={type.value} data-testid={`option-${type.value}`}>
+                            {type.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <h3 className="font-serif text-2xl text-foreground mb-2">No history yet</h3>
-                  <p className="text-muted-foreground">Your generated content will appear here.</p>
+                  
+                  <div className="space-y-2">
+                    <Label htmlFor="target-audience" className="text-sm font-semibold text-foreground">Target audience</Label>
+                    <Input 
+                      id="target-audience"
+                      placeholder="e.g. small business owners" 
+                      value={audience}
+                      onChange={(e) => setAudience(e.target.value)}
+                      className="w-full bg-background border-border shadow-sm h-11"
+                      data-testid="input-target-audience"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="topic" className="text-sm font-semibold text-foreground">Topic / prompt</Label>
+                  <Textarea 
+                    id="topic"
+                    placeholder="What should this be about? Be as specific as possible..." 
+                    className="min-h-[120px] resize-y bg-background border-border text-foreground shadow-sm text-base p-4"
+                    value={topic}
+                    maxLength={charLimit}
+                    onChange={(e) => setTopic(e.target.value)}
+                    data-testid="input-topic"
+                  />
+                  <div className={`text-xs text-right font-medium mt-1 ${isNearLimit ? 'text-destructive' : 'text-muted-foreground'}`}>
+                    {charCount} / {charLimit} characters
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <Label className="text-sm font-semibold text-foreground">Select tone</Label>
+                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
+                    {TONES.map((t) => {
+                      const isSelected = tone === t.value;
+                      return (
+                        <button
+                          key={t.value}
+                          onClick={() => setTone(t.value)}
+                          className={`flex flex-col items-center justify-center p-3 rounded-xl border transition-all duration-200 ${
+                            isSelected 
+                              ? "border-primary bg-accent/30 shadow-sm" 
+                              : "border-border bg-card hover:bg-secondary hover:border-muted-foreground/30"
+                          }`}
+                          data-testid={`btn-tone-${t.value}`}
+                        >
+                          <span className="text-2xl mb-1">{t.emoji}</span>
+                          <span className={`text-xs font-semibold ${isSelected ? "text-primary" : "text-muted-foreground"}`}>
+                            {t.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <Button 
+                  className="w-full h-12 text-base font-bold shadow-md rounded-xl mt-4" 
+                  onClick={handleGenerate}
+                  disabled={generateContent.isPending || !topic.trim()}
+                  data-testid="button-generate"
+                >
+                  {generateContent.isPending ? (
+                    <>
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                      Crafting...
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-5 h-5 mr-2" />
+                      Generate content
+                    </>
+                  )}
+                </Button>
+              </div>
+
+              {(output || generateContent.isPending) && (
+                <div className="border-t border-border bg-secondary/30">
+                  <div className="p-6 md:p-8">
+                    {generateContent.isPending ? (
+                      <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+                        <Loader2 className="w-8 h-8 text-primary animate-spin mb-4" />
+                        <p className="text-sm font-medium text-foreground">Crafting your content...</p>
+                        <p className="text-xs text-muted-foreground mt-1">This usually takes a few seconds</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-6 animate-in slide-in-from-top-4 fade-in duration-500">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div className="flex items-center gap-3">
+                            <h3 className="font-bold text-lg text-foreground">Generated Content</h3>
+                            <div className="hidden sm:flex items-center gap-2">
+                              <Badge variant="secondary" className="font-mono text-[10px] uppercase tracking-wider bg-background border-border">
+                                <AlignLeft className="w-3 h-3 mr-1" />
+                                {output.split(/\s+/).filter(Boolean).length} words
+                              </Badge>
+                              <Badge variant="secondary" className="font-mono text-[10px] uppercase tracking-wider bg-background border-border">
+                                <Clock className="w-3 h-3 mr-1" />
+                                {Math.ceil(output.split(/\s+/).filter(Boolean).length / 200)} min read
+                              </Badge>
+                            </div>
+                          </div>
+                          
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Button 
+                              variant="outline" 
+                              size="sm"
+                              className="h-9 rounded-lg border-border bg-background shadow-sm hover:bg-secondary"
+                              onClick={handleGenerate}
+                              title="Regenerate"
+                              data-testid="button-regenerate"
+                            >
+                              <RefreshCw className="w-4 h-4 sm:mr-2" />
+                              <span className="hidden sm:inline">Regenerate</span>
+                            </Button>
+                            <Button 
+                              variant="default" 
+                              size="sm"
+                              className="h-9 rounded-lg shadow-sm"
+                              onClick={copyToClipboard}
+                              data-testid="button-copy"
+                            >
+                              {hasCopied ? (
+                                <>
+                                  <Check className="w-4 h-4 sm:mr-2" />
+                                  <span className="hidden sm:inline">Copied!</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-4 h-4 sm:mr-2" />
+                                  <span className="hidden sm:inline">Copy</span>
+                                </>
+                              )}
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="bg-background border border-border rounded-xl p-5 md:p-6 shadow-sm">
+                          <div className="prose prose-sm md:prose-base dark:prose-invert max-w-none prose-p:leading-relaxed prose-headings:font-bold">
+                            {output.split('\n').map((paragraph, idx) => (
+                              paragraph ? <p key={idx} className="text-foreground/90">{paragraph}</p> : <br key={idx} />
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="library" className="m-0 p-6 md:p-8 focus-visible:outline-none">
+              <div className="mb-6">
+                <h3 className="font-bold text-xl text-foreground mb-2">Prompt Library</h3>
+                <p className="text-sm text-muted-foreground">Select a preset template to quickly get started with common use cases.</p>
+              </div>
+              
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {PRESETS.map((preset, idx) => (
+                  <Card 
+                    key={idx} 
+                    className="cursor-pointer hover:border-primary hover:shadow-md transition-all duration-200 bg-background border-border group"
+                    onClick={() => handleLoadPreset(preset)}
+                    data-testid={`btn-preset-${idx}`}
+                  >
+                    <CardHeader className="p-4 pb-2">
+                      <div className="flex justify-between items-start mb-2">
+                        <Badge variant="secondary" className="bg-accent text-primary text-[10px] uppercase font-bold tracking-wider rounded-md px-2 py-0.5">
+                          {preset.tag}
+                        </Badge>
+                        <Badge variant="outline" className="text-[10px] text-muted-foreground">
+                          {preset.tone}
+                        </Badge>
+                      </div>
+                      <CardTitle className="text-sm font-bold group-hover:text-primary transition-colors">{preset.label}</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0">
+                      <p className="text-xs text-muted-foreground line-clamp-3">{preset.topic}</p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="saved" className="m-0 p-6 md:p-8 focus-visible:outline-none">
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h3 className="font-bold text-xl text-foreground mb-1">Saved Generations</h3>
+                  <p className="text-sm text-muted-foreground">Your recent content history.</p>
+                </div>
+                {history.entries.length > 0 && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm"
+                    className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 h-8 text-xs font-semibold rounded-lg"
+                    onClick={history.clearAll}
+                    data-testid="button-clear-history"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 mr-1.5" />
+                    Clear All
+                  </Button>
+                )}
+              </div>
+
+              {history.entries.length === 0 ? (
+                <div className="py-12 flex flex-col items-center justify-center text-center bg-background rounded-xl border border-dashed border-border">
+                  <div className="w-12 h-12 rounded-full bg-secondary flex items-center justify-center mb-4">
+                    <Clock className="w-5 h-5 text-muted-foreground" />
+                  </div>
+                  <h4 className="font-bold text-foreground mb-1">No history yet</h4>
+                  <p className="text-sm text-muted-foreground max-w-[250px]">Your generated content will be automatically saved here.</p>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-4 max-h-[500px] overflow-y-auto custom-scrollbar pr-2">
                   {history.entries.map((entry) => (
-                    <div key={entry.id} className="bg-card border border-border rounded-xl p-5 hover:border-primary/30 transition-all group relative">
-                      <div className="flex items-start justify-between gap-4 mb-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary">
-                            {entry.contentType.replace("-", " ")}
-                          </span>
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-secondary text-secondary-foreground">
-                            {entry.tone}
-                          </span>
-                          <span className="flex items-center text-xs text-muted-foreground font-medium">
-                            <Clock className="w-3 h-3 mr-1" />
-                            {formatRelativeTime(entry.createdAt)}
-                          </span>
+                    <Card key={entry.id} className="bg-background border-border shadow-sm group">
+                      <CardHeader className="p-4 pb-2">
+                        <div className="flex justify-between items-start">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="secondary" className="text-[10px] uppercase font-bold tracking-wider rounded-md">
+                              {entry.contentType.replace("-", " ")}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground font-medium flex items-center">
+                              <Clock className="w-3 h-3 mr-1" />
+                              {formatRelativeTime(entry.createdAt)}
+                            </span>
+                          </div>
+                          <Button 
+                            variant="ghost" 
+                            size="icon" 
+                            className="h-7 w-7 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive hover:bg-destructive/10 transition-all rounded-md -mt-1 -mr-1"
+                            onClick={() => history.removeEntry(entry.id)}
+                            title="Delete entry"
+                            data-testid={`button-delete-${entry.id}`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
                         </div>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          className="h-8 w-8 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive hover:bg-destructive/10 transition-all rounded-lg shrink-0"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            history.removeEntry(entry.id);
-                          }}
-                          title="Delete entry"
-                          data-testid={`button-delete-${entry.id}`}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                      
-                      <h4 className="font-semibold text-foreground text-lg mb-2 line-clamp-2 leading-tight">
-                        {entry.topic}
-                      </h4>
-                      
-                      <p className="text-muted-foreground text-sm line-clamp-2 mb-4">
-                        {entry.content}
-                      </p>
-                      
-                      <div className="flex justify-start">
+                        <CardTitle className="text-sm font-semibold mt-2 line-clamp-1">{entry.topic}</CardTitle>
+                      </CardHeader>
+                      <CardContent className="p-4 pt-0">
+                        <p className="text-xs text-muted-foreground line-clamp-2">{entry.content}</p>
+                      </CardContent>
+                      <CardFooter className="p-4 pt-0 border-t border-border mt-2 bg-secondary/30 rounded-b-xl flex justify-between items-center">
+                        <span className="text-[10px] font-semibold text-muted-foreground px-2 py-1 rounded bg-background border border-border">
+                          {entry.tone}
+                        </span>
                         <Button 
                           variant="secondary" 
                           size="sm"
-                          className="rounded-lg h-9 font-medium shadow-sm w-full md:w-auto"
+                          className="h-7 text-xs font-semibold rounded-md shadow-sm"
                           onClick={() => handleLoadHistory(entry)}
                           data-testid={`button-load-${entry.id}`}
                         >
-                          Load into Workspace
+                          Load to Generator
                         </Button>
-                      </div>
-                    </div>
+                      </CardFooter>
+                    </Card>
                   ))}
                 </div>
               )}
-            </div>
+            </TabsContent>
+
+            <TabsContent value="how-it-works" className="m-0 p-6 md:p-8 focus-visible:outline-none">
+              <div className="mb-8 text-center">
+                <div className="w-12 h-12 rounded-full bg-accent text-primary flex items-center justify-center mx-auto mb-4">
+                  <Info className="w-6 h-6" />
+                </div>
+                <h3 className="font-bold text-2xl text-foreground mb-2">How Quill Works</h3>
+                <p className="text-sm text-muted-foreground max-w-md mx-auto">Create high-quality, targeted content in seconds. Follow these simple steps to get the best results.</p>
+              </div>
+
+              <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
+                <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-card bg-primary text-primary-foreground font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-sm z-10">
+                    1
+                  </div>
+                  <Card className="w-[calc(100%-3rem)] md:w-[calc(50%-2.5rem)] bg-background shadow-sm border-border">
+                    <CardHeader className="p-4 pb-2">
+                      <CardTitle className="text-base font-bold">Pick your format</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0">
+                      <p className="text-sm text-muted-foreground">Select the type of content you want to generate—from blog posts to social media updates.</p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-card bg-primary text-primary-foreground font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-sm z-10">
+                    2
+                  </div>
+                  <Card className="w-[calc(100%-3rem)] md:w-[calc(50%-2.5rem)] bg-background shadow-sm border-border">
+                    <CardHeader className="p-4 pb-2">
+                      <CardTitle className="text-base font-bold">Add topic & audience</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0">
+                      <p className="text-sm text-muted-foreground">Provide the core topic and optionally specify who you're writing for to tailor the output.</p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-card bg-primary text-primary-foreground font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-sm z-10">
+                    3
+                  </div>
+                  <Card className="w-[calc(100%-3rem)] md:w-[calc(50%-2.5rem)] bg-background shadow-sm border-border">
+                    <CardHeader className="p-4 pb-2">
+                      <CardTitle className="text-base font-bold">Choose a tone</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0">
+                      <p className="text-sm text-muted-foreground">Select the voice that matches your brand—professional, casual, humorous, and more.</p>
+                    </CardContent>
+                  </Card>
+                </div>
+                
+                <div className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group is-active">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-card bg-primary text-primary-foreground font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-sm z-10">
+                    4
+                  </div>
+                  <Card className="w-[calc(100%-3rem)] md:w-[calc(50%-2.5rem)] bg-background shadow-sm border-border">
+                    <CardHeader className="p-4 pb-2">
+                      <CardTitle className="text-base font-bold">Generate</CardTitle>
+                    </CardHeader>
+                    <CardContent className="p-4 pt-0">
+                      <p className="text-sm text-muted-foreground">Hit generate and our AI will craft the perfect piece. You can easily regenerate or copy the result.</p>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </TabsContent>
           </div>
-        )}
-      </div>
+        </Tabs>
+      </main>
     </div>
   );
 }
