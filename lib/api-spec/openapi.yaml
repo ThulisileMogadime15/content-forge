@@ -103,9 +103,9 @@ components:
         content:
           type: string
           description: The generated text or code content
-        imageUrl:
+        imageData:
           type: string
-          description: URL of the generated image (only present when outputType is image)
+          description: Base64-encoded image data (only present when outputType is image)
         language:
           type: string
           description: Programming language used (only present when outputType is code)

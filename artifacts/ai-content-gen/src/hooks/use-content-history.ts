@@ -7,7 +7,7 @@ export interface HistoryEntry {
   topic: string;
   tone: string;
   outputType: "text" | "image" | "code";
-  imageUrl?: string;
+  imageData?: string;
   language?: string;
   createdAt: string;
 }

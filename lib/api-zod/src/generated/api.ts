@@ -49,11 +49,11 @@ export const GenerateContentResponse = zod.object({
     .string()
     .optional()
     .describe("The generated text or code content"),
-  imageUrl: zod
+  imageData: zod
     .string()
     .optional()
     .describe(
-      "URL of the generated image (only present when outputType is image)",
+      "Base64-encoded image data (only present when outputType is image)",
     ),
   language: zod
     .string()

@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { openai } from "@workspace/integrations-openai-ai-server";
+import { generateImageBuffer } from "@workspace/integrations-openai-ai-server/image";
 import { GenerateContentBody } from "@workspace/api-zod";
 
 const router: IRouter = Router();
@@ -36,19 +37,12 @@ router.post("/content/generate", async (req, res): Promise<void> => {
 
   if (outputType === "image") {
     const imagePrompt = `${topic}. Style: high quality, visually striking, detailed, professional.`;
-    const response = await openai.images.generate({
-      model: "dall-e-3",
-      prompt: imagePrompt,
-      n: 1,
-      size: "1024x1024",
-      quality: "standard",
-    });
-
-    const imageUrl = (response.data ?? [])[0]?.url ?? "";
+    const buffer = await generateImageBuffer(imagePrompt, "1024x1024");
+    const imageData = buffer.toString("base64");
 
     res.json({
       outputType: "image",
-      imageUrl,
+      imageData,
       contentType,
       topic,
       tone,

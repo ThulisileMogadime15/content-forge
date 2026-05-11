@@ -89,7 +89,7 @@ export default function Home() {
   const [tone, setTone] = useState("professional");
   const [language, setLanguage] = useState("typescript");
   const [outputText, setOutputText] = useState("");
-  const [outputImageUrl, setOutputImageUrl] = useState("");
+  const [outputImageData, setOutputImageData] = useState("");
   const [outputLanguage, setOutputLanguage] = useState("");
   const [hasCopied, setHasCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("generator");
@@ -102,7 +102,7 @@ export default function Home() {
   const charCount = topic.length;
   const charLimit = 300;
   const isNearLimit = charCount > 270;
-  const hasOutput = outputText || outputImageUrl;
+  const hasOutput = outputText || outputImageData;
 
   const handleGenerate = () => {
     if (!topic.trim()) {
@@ -117,7 +117,7 @@ export default function Home() {
       {
         onSuccess: (result) => {
           setOutputText(result.content ?? "");
-          setOutputImageUrl(result.imageUrl ?? "");
+          setOutputImageData(result.imageData ?? "");
           setOutputLanguage(result.language ?? "");
           setHasCopied(false);
           history.addEntry({
@@ -126,7 +126,7 @@ export default function Home() {
             topic: fullTopic,
             tone,
             outputType: outputMode,
-            imageUrl: result.imageUrl,
+            imageData: result.imageData,
             language: result.language,
           });
         },
@@ -160,7 +160,7 @@ export default function Home() {
     setTopic(entry.topic);
     setTone(entry.tone);
     setOutputText(entry.content ?? "");
-    setOutputImageUrl(entry.imageUrl ?? "");
+    setOutputImageData(entry.imageData ?? "");
     setOutputLanguage(entry.language ?? "");
     setActiveTab("generator");
   };
@@ -247,7 +247,7 @@ export default function Home() {
                           onClick={() => {
                             setOutputMode(m.value);
                             setOutputText("");
-                            setOutputImageUrl("");
+                            setOutputImageData("");
                           }}
                           className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border transition-all duration-200 ${
                             isSelected
@@ -460,21 +460,20 @@ export default function Home() {
                         </div>
 
                         {/* Image output */}
-                        {outputMode === "image" && outputImageUrl && (
+                        {outputMode === "image" && outputImageData && (
                           <div className="rounded-xl overflow-hidden border border-border shadow-sm">
                             <img
-                              src={outputImageUrl}
+                              src={`data:image/png;base64,${outputImageData}`}
                               alt={topic}
                               className="w-full object-contain bg-secondary/50"
                             />
                             <div className="p-3 flex justify-end bg-background border-t border-border">
                               <a
-                                href={outputImageUrl}
-                                target="_blank"
-                                rel="noreferrer"
+                                href={`data:image/png;base64,${outputImageData}`}
+                                download="quill-image.png"
                                 className="text-xs font-medium text-primary hover:underline"
                               >
-                                Open full size ↗
+                                Download image ↓
                               </a>
                             </div>
                           </div>
@@ -607,8 +606,8 @@ export default function Home() {
                         <CardTitle className="text-sm font-semibold mt-2 line-clamp-1">{entry.topic}</CardTitle>
                       </CardHeader>
                       <CardContent className="p-4 pt-0 space-y-3">
-                        {entry.outputType === "image" && entry.imageUrl ? (
-                          <img src={entry.imageUrl} alt={entry.topic} className="w-full h-28 object-cover rounded-lg border border-border" />
+                        {entry.outputType === "image" && entry.imageData ? (
+                          <img src={`data:image/png;base64,${entry.imageData}`} alt={entry.topic} className="w-full h-28 object-cover rounded-lg border border-border" />
                         ) : (
                           <p className="text-xs text-muted-foreground line-clamp-3">{entry.content}</p>
                         )}

@@ -50,8 +50,8 @@ export interface ContentGenerateResult {
   outputType: ContentGenerateResultOutputType;
   /** The generated text or code content */
   content?: string;
-  /** URL of the generated image (only present when outputType is image) */
-  imageUrl?: string;
+  /** Base64-encoded image data (only present when outputType is image) */
+  imageData?: string;
   /** Programming language used (only present when outputType is code) */
   language?: string;
   contentType: string;
