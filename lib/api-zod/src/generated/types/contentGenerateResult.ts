@@ -5,10 +5,16 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ContentGenerateResultOutputType } from "./contentGenerateResultOutputType";
 
 export interface ContentGenerateResult {
-  /** The generated content */
-  content: string;
+  outputType: ContentGenerateResultOutputType;
+  /** The generated text or code content */
+  content?: string;
+  /** URL of the generated image (only present when outputType is image) */
+  imageUrl?: string;
+  /** Programming language used (only present when outputType is code) */
+  language?: string;
   contentType: string;
   topic: string;
   tone: string;

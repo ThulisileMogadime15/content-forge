@@ -32,7 +32,7 @@ paths:
       operationId: generateContent
       tags: [content]
       summary: Generate AI content
-      description: Generate content using AI based on type, topic, and tone
+      description: Generate text, image, or code using AI based on type, topic, and tone
       requestBody:
         required: true
         content:
@@ -69,6 +69,7 @@ components:
         - contentType
         - topic
         - tone
+        - outputType
       properties:
         contentType:
           type: string
@@ -80,18 +81,34 @@ components:
         tone:
           type: string
           description: "Tone of the content (e.g. professional, casual, persuasive, humorous, formal)"
+        outputType:
+          type: string
+          enum: [text, image, code]
+          description: "The type of output to generate: text, image, or code"
+        language:
+          type: string
+          description: "Programming language for code generation (e.g. typescript, python, rust)"
 
     ContentGenerateResult:
       type: object
       required:
-        - content
+        - outputType
         - contentType
         - topic
         - tone
       properties:
+        outputType:
+          type: string
+          enum: [text, image, code]
         content:
           type: string
-          description: The generated content
+          description: The generated text or code content
+        imageUrl:
+          type: string
+          description: URL of the generated image (only present when outputType is image)
+        language:
+          type: string
+          description: Programming language used (only present when outputType is code)
         contentType:
           type: string
         topic:

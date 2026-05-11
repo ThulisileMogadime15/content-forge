@@ -1,15 +1,18 @@
 import { useState, useEffect } from "react";
 
 export interface HistoryEntry {
-  id: string;               // crypto.randomUUID()
+  id: string;
   content: string;
   contentType: string;
   topic: string;
   tone: string;
-  createdAt: string;        // ISO string
+  outputType: "text" | "image" | "code";
+  imageUrl?: string;
+  language?: string;
+  createdAt: string;
 }
 
-const STORAGE_KEY = "scribe-history";
+const STORAGE_KEY = "quill-history";
 const MAX_ENTRIES = 20;
 
 export function useContentHistory() {
@@ -17,8 +20,7 @@ export function useContentHistory() {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       return stored ? JSON.parse(stored) : [];
-    } catch (e) {
-      console.error("Failed to parse history", e);
+    } catch {
       return [];
     }
   });
@@ -26,8 +28,8 @@ export function useContentHistory() {
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-    } catch (e) {
-      console.error("Failed to save history", e);
+    } catch {
+      // ignore storage errors
     }
   }, [entries]);
 
@@ -37,25 +39,14 @@ export function useContentHistory() {
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
     };
-    
-    setEntries((prev) => {
-      const updated = [newEntry, ...prev];
-      return updated.slice(0, MAX_ENTRIES);
-    });
+    setEntries((prev) => [newEntry, ...prev].slice(0, MAX_ENTRIES));
   };
 
   const removeEntry = (id: string) => {
-    setEntries((prev) => prev.filter((entry) => entry.id !== id));
+    setEntries((prev) => prev.filter((e) => e.id !== id));
   };
 
-  const clearAll = () => {
-    setEntries([]);
-  };
+  const clearAll = () => setEntries([]);
 
-  return {
-    entries,
-    addEntry,
-    removeEntry,
-    clearAll,
-  };
+  return { entries, addEntry, removeEntry, clearAll };
 }

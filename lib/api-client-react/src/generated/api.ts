@@ -109,7 +109,7 @@ export function useHealthCheck<
 }
 
 /**
- * Generate content using AI based on type, topic, and tone
+ * Generate text, image, or code using AI based on type, topic, and tone
  * @summary Generate AI content
  */
 export const getGenerateContentUrl = () => {

@@ -9,6 +9,18 @@ export interface HealthStatus {
   status: string;
 }
 
+/**
+ * The type of output to generate: text, image, or code
+ */
+export type ContentGenerateInputOutputType =
+  (typeof ContentGenerateInputOutputType)[keyof typeof ContentGenerateInputOutputType];
+
+export const ContentGenerateInputOutputType = {
+  text: "text",
+  image: "image",
+  code: "code",
+} as const;
+
 export interface ContentGenerateInput {
   /** Type of content to generate (e.g. blog-post, social-media, email, product-description, ad-copy) */
   contentType: string;
@@ -19,11 +31,29 @@ export interface ContentGenerateInput {
   topic: string;
   /** Tone of the content (e.g. professional, casual, persuasive, humorous, formal) */
   tone: string;
+  /** The type of output to generate: text, image, or code */
+  outputType: ContentGenerateInputOutputType;
+  /** Programming language for code generation (e.g. typescript, python, rust) */
+  language?: string;
 }
 
+export type ContentGenerateResultOutputType =
+  (typeof ContentGenerateResultOutputType)[keyof typeof ContentGenerateResultOutputType];
+
+export const ContentGenerateResultOutputType = {
+  text: "text",
+  image: "image",
+  code: "code",
+} as const;
+
 export interface ContentGenerateResult {
-  /** The generated content */
-  content: string;
+  outputType: ContentGenerateResultOutputType;
+  /** The generated text or code content */
+  content?: string;
+  /** URL of the generated image (only present when outputType is image) */
+  imageUrl?: string;
+  /** Programming language used (only present when outputType is code) */
+  language?: string;
   contentType: string;
   topic: string;
   tone: string;

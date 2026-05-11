@@ -16,7 +16,7 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * Generate content using AI based on type, topic, and tone
+ * Generate text, image, or code using AI based on type, topic, and tone
  * @summary Generate AI content
  */
 
@@ -32,10 +32,35 @@ export const GenerateContentBody = zod.object({
     .describe(
       "Tone of the content (e.g. professional, casual, persuasive, humorous, formal)",
     ),
+  outputType: zod
+    .enum(["text", "image", "code"])
+    .describe("The type of output to generate: text, image, or code"),
+  language: zod
+    .string()
+    .optional()
+    .describe(
+      "Programming language for code generation (e.g. typescript, python, rust)",
+    ),
 });
 
 export const GenerateContentResponse = zod.object({
-  content: zod.string().describe("The generated content"),
+  outputType: zod.enum(["text", "image", "code"]),
+  content: zod
+    .string()
+    .optional()
+    .describe("The generated text or code content"),
+  imageUrl: zod
+    .string()
+    .optional()
+    .describe(
+      "URL of the generated image (only present when outputType is image)",
+    ),
+  language: zod
+    .string()
+    .optional()
+    .describe(
+      "Programming language used (only present when outputType is code)",
+    ),
   contentType: zod.string(),
   topic: zod.string(),
   tone: zod.string(),

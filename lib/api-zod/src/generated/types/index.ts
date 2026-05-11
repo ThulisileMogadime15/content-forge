@@ -7,6 +7,8 @@
  */
 
 export * from "./contentGenerateInput";
+export * from "./contentGenerateInputOutputType";
 export * from "./contentGenerateResult";
+export * from "./contentGenerateResultOutputType";
 export * from "./errorResponse";
 export * from "./healthStatus";

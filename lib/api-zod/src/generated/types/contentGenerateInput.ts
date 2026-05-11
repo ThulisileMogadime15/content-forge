@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { ContentGenerateInputOutputType } from "./contentGenerateInputOutputType";
 
 export interface ContentGenerateInput {
   /** Type of content to generate (e.g. blog-post, social-media, email, product-description, ad-copy) */
@@ -16,4 +17,8 @@ export interface ContentGenerateInput {
   topic: string;
   /** Tone of the content (e.g. professional, casual, persuasive, humorous, formal) */
   tone: string;
+  /** The type of output to generate: text, image, or code */
+  outputType: ContentGenerateInputOutputType;
+  /** Programming language for code generation (e.g. typescript, python, rust) */
+  language?: string;
 }

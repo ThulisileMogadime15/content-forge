@@ -32,7 +32,57 @@ router.post("/content/generate", async (req, res): Promise<void> => {
     return;
   }
 
-  const { contentType, topic, tone } = parsed.data;
+  const { contentType, topic, tone, outputType, language } = parsed.data;
+
+  if (outputType === "image") {
+    const imagePrompt = `${topic}. Style: high quality, visually striking, detailed, professional.`;
+    const response = await openai.images.generate({
+      model: "dall-e-3",
+      prompt: imagePrompt,
+      n: 1,
+      size: "1024x1024",
+      quality: "standard",
+    });
+
+    const imageUrl = (response.data ?? [])[0]?.url ?? "";
+
+    res.json({
+      outputType: "image",
+      imageUrl,
+      contentType,
+      topic,
+      tone,
+    });
+    return;
+  }
+
+  if (outputType === "code") {
+    const lang = language ?? "typescript";
+    const toneInstruction = TONE_INSTRUCTIONS[tone] ?? `Use a ${tone} tone.`;
+    const systemPrompt = `You are an expert software engineer. Write clean, well-commented ${lang} code. ${toneInstruction} Return ONLY the raw code — no markdown fences, no explanations before or after. Add inline comments to explain key parts.`;
+    const userMessage = `Write ${lang} code for: ${topic}`;
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-5.4",
+      max_completion_tokens: 8192,
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userMessage },
+      ],
+    });
+
+    const content = completion.choices[0]?.message?.content ?? "";
+
+    res.json({
+      outputType: "code",
+      content,
+      language: lang,
+      contentType,
+      topic,
+      tone,
+    });
+    return;
+  }
 
   const contentTypeInstruction =
     CONTENT_TYPE_INSTRUCTIONS[contentType] ??
@@ -42,7 +92,6 @@ router.post("/content/generate", async (req, res): Promise<void> => {
     `Use a ${tone} tone.`;
 
   const systemPrompt = `You are an expert content writer. ${contentTypeInstruction} ${toneInstruction} Produce polished, ready-to-use content without meta-commentary or instructions.`;
-
   const userMessage = `Write ${contentType.replace(/-/g, " ")} content about: ${topic}`;
 
   const completion = await openai.chat.completions.create({
@@ -57,6 +106,7 @@ router.post("/content/generate", async (req, res): Promise<void> => {
   const content = completion.choices[0]?.message?.content ?? "";
 
   res.json({
+    outputType: "text",
     content,
     contentType,
     topic,
