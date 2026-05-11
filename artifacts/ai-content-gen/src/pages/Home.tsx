@@ -52,6 +52,17 @@ const LANGUAGES = [
   { value: "ruby", label: "Ruby" },
 ];
 
+const IMAGE_STYLES = [
+  { value: "photorealistic", label: "Photorealistic", emoji: "📷" },
+  { value: "illustration", label: "Illustration", emoji: "🎨" },
+  { value: "watercolor", label: "Watercolor", emoji: "🌊" },
+  { value: "sketch", label: "Sketch", emoji: "✏️" },
+  { value: "oil painting", label: "Oil Painting", emoji: "🖼️" },
+  { value: "cinematic", label: "Cinematic", emoji: "🎬" },
+  { value: "minimalist", label: "Minimalist", emoji: "◻️" },
+  { value: "anime", label: "Anime", emoji: "🌸" },
+];
+
 const TONES = [
   { value: "professional", label: "Professional", emoji: "💼" },
   { value: "casual", label: "Casual", emoji: "☕" },
@@ -88,6 +99,7 @@ export default function Home() {
   const [topic, setTopic] = useState("");
   const [tone, setTone] = useState("professional");
   const [language, setLanguage] = useState("typescript");
+  const [imageStyle, setImageStyle] = useState("photorealistic");
   const [outputText, setOutputText] = useState("");
   const [outputImageData, setOutputImageData] = useState("");
   const [outputLanguage, setOutputLanguage] = useState("");
@@ -111,9 +123,10 @@ export default function Home() {
     }
 
     const fullTopic = audience.trim() ? `${topic} (Target audience: ${audience})` : topic;
+    const imageTopic = outputMode === "image" ? `${topic}, ${imageStyle} style` : fullTopic;
 
     generateContent.mutate(
-      { data: { contentType, topic: fullTopic, tone, outputType: outputMode, language: outputMode === "code" ? language : undefined } },
+      { data: { contentType, topic: outputMode === "image" ? imageTopic : fullTopic, tone, outputType: outputMode, language: outputMode === "code" ? language : undefined } },
       {
         onSuccess: (result) => {
           setOutputText(result.content ?? "");
@@ -335,6 +348,35 @@ export default function Home() {
                     {charCount} / {charLimit} characters
                   </div>
                 </div>
+
+                {/* Image style selector — only for image mode */}
+                {outputMode === "image" && (
+                  <div className="space-y-3">
+                    <Label className="text-sm font-semibold text-foreground">Image style</Label>
+                    <div className="grid grid-cols-4 gap-3">
+                      {IMAGE_STYLES.map((s) => {
+                        const isSelected = imageStyle === s.value;
+                        return (
+                          <button
+                            key={s.value}
+                            onClick={() => setImageStyle(s.value)}
+                            className={`flex flex-col items-center justify-center p-3 rounded-xl border transition-all duration-200 ${
+                              isSelected
+                                ? "border-primary bg-accent/30 shadow-sm"
+                                : "border-border bg-card hover:bg-secondary hover:border-muted-foreground/30"
+                            }`}
+                            data-testid={`btn-style-${s.value}`}
+                          >
+                            <span className="text-2xl mb-1">{s.emoji}</span>
+                            <span className={`text-xs font-semibold text-center leading-tight ${isSelected ? "text-primary" : "text-muted-foreground"}`}>
+                              {s.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {/* Tone selector — hide for image mode */}
                 {outputMode !== "image" && (
