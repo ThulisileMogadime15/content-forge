@@ -63,6 +63,17 @@ const IMAGE_STYLES = [
   { value: "anime", label: "Anime", emoji: "🌸" },
 ];
 
+const CODE_STYLES = [
+  { value: "clean and simple", label: "Clean", emoji: "🧹" },
+  { value: "object-oriented with classes", label: "OOP", emoji: "🏗️" },
+  { value: "functional programming", label: "Functional", emoji: "🔄" },
+  { value: "heavily commented and explained", label: "Commented", emoji: "📝" },
+  { value: "with unit tests", label: "With Tests", emoji: "🧪" },
+  { value: "with full error handling", label: "Error Safe", emoji: "🛡️" },
+  { value: "performance-optimized", label: "Optimized", emoji: "⚡" },
+  { value: "beginner-friendly with explanations", label: "Beginner", emoji: "🎓" },
+];
+
 const TONES = [
   { value: "professional", label: "Professional", emoji: "💼" },
   { value: "casual", label: "Casual", emoji: "☕" },
@@ -100,6 +111,7 @@ export default function Home() {
   const [tone, setTone] = useState("professional");
   const [language, setLanguage] = useState("typescript");
   const [imageStyle, setImageStyle] = useState("photorealistic");
+  const [codeStyle, setCodeStyle] = useState("clean and simple");
   const [outputText, setOutputText] = useState("");
   const [outputImageData, setOutputImageData] = useState("");
   const [outputLanguage, setOutputLanguage] = useState("");
@@ -123,10 +135,16 @@ export default function Home() {
     }
 
     const fullTopic = audience.trim() ? `${topic} (Target audience: ${audience})` : topic;
-    const imageTopic = outputMode === "image" ? `${topic}, ${imageStyle} style` : fullTopic;
+    const imageTopic = `${topic}, ${imageStyle} style`;
+    const codeTopic = `${topic} (Style: ${codeStyle})`;
+
+    const resolvedTopic =
+      outputMode === "image" ? imageTopic :
+      outputMode === "code" ? codeTopic :
+      fullTopic;
 
     generateContent.mutate(
-      { data: { contentType, topic: outputMode === "image" ? imageTopic : fullTopic, tone, outputType: outputMode, language: outputMode === "code" ? language : undefined } },
+      { data: { contentType, topic: resolvedTopic, tone, outputType: outputMode, language: outputMode === "code" ? language : undefined } },
       {
         onSuccess: (result) => {
           setOutputText(result.content ?? "");
@@ -278,20 +296,47 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Content type + Audience (text/image only) or Language (code only) */}
+                {/* Content type + Audience (text/image only) or Language + Style (code only) */}
                 {outputMode === "code" ? (
-                  <div className="space-y-2">
-                    <Label htmlFor="language" className="text-sm font-semibold text-foreground">Programming language</Label>
-                    <Select value={language} onValueChange={setLanguage}>
-                      <SelectTrigger id="language" className="w-full bg-background border-border text-foreground shadow-sm h-11" data-testid="select-language">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {LANGUAGES.map((l) => (
-                          <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="language" className="text-sm font-semibold text-foreground">Programming language</Label>
+                      <Select value={language} onValueChange={setLanguage}>
+                        <SelectTrigger id="language" className="w-full bg-background border-border text-foreground shadow-sm h-11" data-testid="select-language">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {LANGUAGES.map((l) => (
+                            <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-3">
+                      <Label className="text-sm font-semibold text-foreground">Code style</Label>
+                      <div className="grid grid-cols-4 gap-3">
+                        {CODE_STYLES.map((s) => {
+                          const isSelected = codeStyle === s.value;
+                          return (
+                            <button
+                              key={s.value}
+                              onClick={() => setCodeStyle(s.value)}
+                              className={`flex flex-col items-center justify-center p-3 rounded-xl border transition-all duration-200 ${
+                                isSelected
+                                  ? "border-primary bg-accent/30 shadow-sm"
+                                  : "border-border bg-card hover:bg-secondary hover:border-muted-foreground/30"
+                              }`}
+                              data-testid={`btn-codestyle-${s.value}`}
+                            >
+                              <span className="text-2xl mb-1">{s.emoji}</span>
+                              <span className={`text-xs font-semibold text-center leading-tight ${isSelected ? "text-primary" : "text-muted-foreground"}`}>
+                                {s.label}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
